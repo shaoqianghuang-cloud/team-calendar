@@ -109,14 +109,14 @@ VALUES ('该成员的sub', '张伟', '业务部', '#0f9b8e');
 
 **数据层**始终在 CloudBase（账号 / 档案 / 日程 / 共享），与本机无关。
 
-**入口层**分两种：
+**入口层**已于 2026-12-19 迁到 **CloudBase 云托管**：
 
-| 形态 | 入口 | 依赖 | 适用 |
+| 形态 | 入口 | 依赖 | 状态 |
 |---|---|---|---|
-| 当前 | 本机 `node server.js` + Cloudflare 隧道 → `trycloudflare.com` | **电脑必须开机** | 临时、内网、联调 |
-| 目标 | **CloudBase 云托管**（`deploy/team-calendar-cloudrun.zip`） | 无（云端常驻） | 正式给团队用 |
+| **线上（当前）** | `https://team-calendar-368604-7-1561448023.sh.run.tcloudbase.com/` | 无（云端常驻） | ✅ 已上线并验证 |
+| 备用 | 本机 `node server.js` + Cloudflare 隧道 | 电脑必须开机 | 可停用 |
 
-部署到云托管的完整操作步骤见 **`deploy/云托管部署步骤.md`**。
+详情与后续维护见 **`deploy/云托管部署步骤.md`**（含验证结果、待办：实例副本数最小值改 1、以后 `git push` 即可更新）。
 服务端已适配容器环境变量：`PORT` / `TCB_ENV` / `CLOUD_API_HOST`，健康检查路径 `/healthz`。
 
 ---
