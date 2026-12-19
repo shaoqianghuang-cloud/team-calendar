@@ -1,0 +1,4 @@
+.form .fld { display:flex; align-items:center; justify-content:space-between; padding:16rpx 0; border-bottom:1rpx solid #e2e8f0; }
+.form .fld text { color:#64748b; font-size:26rpx; }
+.form .fld input, .picker { text-align:right; flex:1; margin-left:20rpx; font-size:28rpx; }
+.share-row { padding:16rpx 0; border-bottom:1rpx solid #e2e8f0; }

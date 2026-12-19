@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>团队日历 · 云接入向导</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system,"Microsoft YaHei",sans-serif; background:#f4f6fa; color:#1e293b; line-height:1.65; font-size:14px; }
+  .wrap { max-width:960px; margin:0 auto; padding:32px 20px 80px; }
+  h1 { font-size:26px; margin-bottom:6px; }
+  h2 { font-size:18px; margin:32px 0 14px; padding-left:10px; border-left:4px solid #2563eb; }
+  h3 { font-size:15px; margin:18px 0 8px; }
+  .muted { color:#64748b; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:22px 24px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.03); }
+  .step { display:flex; gap:14px; margin-bottom:14px; }
+  .num { flex:none; width:28px; height:28px; border-radius:50%; background:#2563eb; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  a { color:#2563eb; }
+  code, .code { background:#f1f5f9; border:1px solid #e2e8f0; border-radius:6px; padding:2px 7px; font-family:Consolas,monospace; font-size:13px; word-break:break-all; }
+  pre { background:#0f172a; color:#e2e8f0; border-radius:10px; padding:16px; overflow:auto; margin:10px 0; font-size:12.5px; line-height:1.55; }
+  label { display:block; margin:12px 0 5px; font-weight:600; }
+  input { width:100%; border:1px solid #cbd5e1; border-radius:8px; padding:10px 12px; font-size:14px; }
+  button { margin-top:18px; background:#2563eb; color:#fff; border:0; border-radius:9px; padding:11px 22px; font-size:14px; cursor:pointer; }
+  button.ghost { background:#fff; color:#2563eb; border:1px solid #2563eb; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .warn { background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:14px 16px; color:#9a3412; margin:14px 0; }
+  .ok { background:#f0fdf9; border:1px solid #a7f3d0; border-radius:10px; padding:14px 16px; color:#065f46; }
+  ol,ul { margin:8px 0 8px 22px; }
+  li { margin:5px 0; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; }
+  th,td { border:1px solid #e2e8f0; padding:9px 10px; text-align:left; vertical-align:top; }
+  th { background:#f8fafc; }
+  .tag { display:inline-block; background:#e8f0fe; color:#1d4ed8; border-radius:6px; padding:1px 8px; font-size:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>团队日历 · 云接入向导</h1>
+  <p class="muted">你已完成腾讯云实名认证。下面 5 步里，只有前 3 步需要在腾讯云控制台点几下，拿到 3 个值；填进下方表单后，点「生成配置」会自动改写工程文件，你只需下载替换即可。第 4、5 步是建表和发布。</p>
+
+  <div class="warn">
+    <b>为什么这几步必须你本人操作：</b>环境 ID、Publishable Key、小程序 AppID 都由你的账号登录态生成，涉及账号权限与计费，助手无法代登录控制台。其余代码、SQL、建号脚本、配置写入都已由助手完成。
+  </div>
+
+  <h2>第 1 步 · 创建 CloudBase 环境（拿到 环境 ID）</h2>
+  <div class="card">
+    <div class="step"><div class="num">1</div><div>
+      打开 <a href="https://tcb.cloud.tencent.com/" target="_blank">腾讯云开发控制台</a> → 用你实名认证的账号登录 → 点「新建环境」。
+      <ul>
+        <li>计费方式选 <b>按量计费 / 免费体验版</b>（新账号有免费资源点，够小团队用）</li>
+        <li>数据库类型选 <b>PostgreSQL</b>（重要：不要选文档型）</li>
+        <li>地域选 <b>上海</b></li>
+        <li>环境名称随意，例如 <code>team-calendar</code></li>
+      </ul>
+      创建完成后，在「环境概览」页复制 <b>环境 ID</b>（形如 <code>team-calendar-1gx1234567</code>）。
+    </div></div>
+  </div>
+
+  <h2>第 2 步 · 拿 Publishable Key</h2>
+  <div class="card">
+    <div class="step"><div class="num">2</div><div>
+      在控制台进入 <b>API Key 配置</b>（可直接打开：<a id="apikeyLink" href="#" target="_blank">环境 API Key 页面</a>），找到 <b>Publishable Key</b> 并复制。
+      <div class="warn" style="margin-top:10px">
+        ⚠️ 只复制 <b>Publishable Key</b>（anon 权限，可放前端）。<b>千万不要</b>把 API Key / service_role 填进网页或截图发我——那是管理员密钥，泄露等于数据库被人接管。
+      </div>
+    </div></div>
+  </div>
+
+  <h2>第 3 步 · 开启登录方式 + 加安全域名</h2>
+  <div class="card">
+    <div class="step"><div class="num">3</div><div>
+      进入你的环境后，做两件事：
+      <h3>① 开登录方式：身份认证 → 登录方式</h3>
+      <ol>
+        <li>找到 <b>用户名密码登录</b> → 点「开启」</li>
+        <li>要用网页端「注册」自助开通：再开启 <b>邮箱验证码登录</b>，并配好邮件发送（SMTP）。不开也能用，由管理员建号</li>
+      </ol>
+      <div class="warn" style="margin:8px 0">注意：CloudBase 不允许成员直接用「用户名+密码」自助注册。成员要么由管理员在控制台建号并设密码，要么用邮箱验证码注册时顺便设用户名——网页端「注册」页走的就是后一种。</div>
+      <h3>② 加安全域名：HTTP 网关 → 跨域设置 → 添加跨域域名</h3>
+      <ol>
+        <li>添加 <code>localhost</code>（本地调试）</li>
+        <li>把网页预览/正式访问的域名也加进去（不带 <code>https://</code> 前缀），否则浏览器会被跨域拦截</li>
+      </ol>
+    </div></div>
+  </div>
+
+  <h2>第 4 步 · 填入配置，自动生成工程文件</h2>
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label>① 环境 ID（env）</label>
+        <input id="env" placeholder="team-calendar-1gx1234567">
+        <label>② Publishable Key</label>
+        <input id="pkey" placeholder="eyJhbGciOi...（anon 权限那个）">
+      </div>
+      <div>
+        <label>③ 小程序 AppID（没有可留空）</label>
+        <input id="appid" placeholder="wx1234567890abcdef">
+        <label>团队名称（可选，用于网页标题）</label>
+        <input id="team" placeholder="例如：TOBON 团队">
+      </div>
+    </div>
+    <button id="gen">生成配置文件</button>
+    <button id="reset" class="ghost" style="margin-left:8px">清空</button>
+    <div id="msg" style="margin-top:16px"></div>
+    <pre id="out" style="display:none"></pre>
+  </div>
+
+  <h2>第 5 步 · 建表 + 建团队账号</h2>
+  <div class="card">
+    <div class="step"><div class="num">5</div><div>
+      <b>建表：</b>打开控制台 <b>PostgreSQL 管理 → SQL 编辑器</b>，把工程里 <code>database/schema.sql</code> 的全部内容复制进去执行。脚本已按正确顺序写了建表 → GRANT → RLS → 策略。
+      <h3>建团队账号（每个成员一个）</h3>
+      在 <b>身份认证 → 用户管理</b> 里创建用户（用户名 + 密码），用户名只能含字母数字和 <code>-_.:+@</code>，且以字母或数字开头。创建后到 SQL 编辑器补一行档案：
+      <pre>INSERT INTO public.profiles (id, name, dept, color)
+VALUES ('用户的sub', '张伟', '业务部', '#0f9b8e');</pre>
+      用户的 sub 在用户管理列表里能看到。或者：让成员在网页端用「注册」自助开通（需先开邮箱验证码）。
+    </div></div>
+  </div>
+
+  <h2>第 6 步 · 小程序（如需手机端）</h2>
+  <div class="card">
+    <ol>
+      <li>在 <a href="https://mp.weixin.qq.com/" target="_blank">微信公众平台</a> 注册小程序，拿到 <b>AppID</b>（个人主体也可，需本人实名）</li>
+      <li>把 AppID 填进上面的表单，点生成，用生成的 <code>project.config.json</code> 替换工程里的同名文件</li>
+      <li>用<a href="https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html" target="_blank">微信开发者工具</a>打开 <code>miniprogram</code> 目录 → 填 AppID → 编译预览 → 上传发布</li>
+      <li>小程序走的也是同一套 CloudBase 账号密码，与网页端数据实时共享</li>
+    </ol>
+    <div class="warn">小程序真机预览/发布必须在你本机微信开发者工具完成，助手无法代点上传与审核。</div>
+  </div>
+
+  <h2>验证清单</h2>
+  <div class="card ok">
+    <ol>
+      <li>网页端切到云模式：把生成的 <code>web/js/config.js</code> 覆盖原文件，刷新页面，用刚建的账号登录</li>
+      <li>新建一条日程 → 换浏览器/设备登录同账号 → 能看到这条日程（说明云端落盘成功）</li>
+      <li>用另一个账号登录 → 在共享设置里互相授权 → 多人对比能看到对方日程（说明 RLS 正确）</li>
+      <li>小程序登录同账号 → 看到同样数据（说明双端打通）</li>
+    </ol>
+  </div>
+
+  <h2>常见问题</h2>
+  <div class="card">
+    <table>
+      <tr><th>现象</th><th>原因 / 处理</th></tr>
+      <tr><td>登录报 401 / PERMISSION_DENIED</td><td>没建 profiles 档案，或安全域名没加；先按第 3、5 步检查</td></tr>
+      <tr><td>云端请求失败 403</td><td>RLS 策略未生效或表没 GRANT；重跑 schema.sql</td></tr>
+      <tr><td>浏览器控制台 CORS 错误</td><td>安全域名漏加当前访问域名</td></tr>
+      <tr><td>REST 返回空数组</td><td>RLS 过滤掉了（没授权/非 public）；属正常，去共享设置授权</td></tr>
+      <tr><td>token 过期</td><td>已内置自动刷新；刷新也失败会提示重新登录</td></tr>
+    </table>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  $('apikeyLink').href = 'https://tcb.cloud.tencent.com/dev?#/identity/token-management';
+  function safe(s){ return (s||'').replace(/'/g,"\\'").replace(/\r?\n/g,'').trim(); }
+  $('gen').onclick = function(){
+    const env = safe($('env').value), pkey = safe($('pkey').value), appid = safe($('appid').value), team = safe($('team').value);
+    if(!env || !pkey){ $('msg').innerHTML = '<div class="warn">环境 ID 和 Publishable Key 必填。</div>'; return; }
+    const config = `/* 由接入向导自动生成 —— CloudBase PG 模式 */
+window.APP_CONFIG = {
+  MODE: 'cloud',
+  CLOUD: { env: '${env}', publishableKey: '${pkey}', region: 'shanghai' },
+  WORK: { startMin: 540, endMin: 1080, lunchStart: 720, lunchEnd: 780,
+          fullDayBusyStatuses: ['out','trip','leave'] },
+  MEETING_DURATIONS: [30, 60], DEFAULT_DURATION: 60,
+  STORAGE_KEY: 'team_calendar_demo_v1', SESSION_KEY: 'team_calendar_session_v1',
+  TEAM_NAME: '${team}'
+};`;
+    const appjs = `// 由接入向导自动生成
+App({
+  globalData: { env: '${env}', openid: '', userInfo: null },
+  onLaunch() {
+    if (!wx.cloud) { console.error('请使用 2.2.3 或以上的基础库以使用云能力'); return; }
+    wx.cloud.init({ env: this.globalData.env, traceUser: true });
+  }
+});`;
+    const project = `{
+  "description": "团队日历协作工具",
+  "packOptions": { "ignore": [] },
+  "setting": { "urlCheck": false, "es6": true, "postcss": true, "minified": true },
+  "compileType": "miniprogram",
+  "libVersion": "3.0.0",
+  "appid": "${appid || 'touristappid'}",
+  "projectname": "team-calendar",
+  "miniprogramRoot": "./"
+}`;
+    const files = [
+      { name:'web/js/config.js', content:config },
+      { name:'miniprogram/app.js', content:appjs },
+      { name:'miniprogram/project.config.json', content:project }
+    ];
+    let out = '';
+    files.forEach(f => { out += '\n===== ' + f.name + ' =====\n' + f.content + '\n'; });
+    $('out').textContent = out; $('out').style.display = 'block';
+    $('msg').innerHTML = '<div class="ok">已生成。点下面按钮分别下载 3 个文件，覆盖工程里的同名文件即可。<br>关键：Publishable Key 只是 anon 权限，可以放前端；<b>API Key 绝不能填进来</b>。</div>';
+    files.forEach(f => {
+      const blob = new Blob([f.content], {type:'text/plain;charset=utf-8'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = f.name.split('/').pop();
+      a.textContent = '下载 ' + f.name;
+      a.style.cssText = 'display:block;margin-top:8px;color:#2563eb;';
+      $('msg').appendChild(a);
+    });
+  };
+  $('reset').onclick = function(){ ['env','pkey','appid','team'].forEach(id=>$(id).value=''); $('out').style.display='none'; $('msg').innerHTML=''; };
+</script>
+</body>
+</html>

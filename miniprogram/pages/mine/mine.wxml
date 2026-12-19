@@ -1,0 +1,62 @@
+<!-- 未登录 -->
+<view wx:if="{{!logged}}" class="card">
+  <view class="title">登录</view>
+  <view class="muted" style="margin:12rpx 0 24rpx">与电脑网页端使用同一个团队账号</view>
+  <view class="form">
+    <view class="fld"><text>用户名</text><input placeholder="同事分配的用户名" bindinput="onLoginUser" /></view>
+    <view class="fld"><text>密码</text><input password placeholder="密码" bindinput="onLoginPwd" /></view>
+  </view>
+  <button class="btn" style="margin-top:24rpx" bindtap="doLogin">登录</button>
+  <view class="muted" style="margin-top:16rpx">账号由管理员在云开发控制台创建；网页端「注册」可用邮箱验证码自助开通。</view>
+</view>
+
+<!-- 新增日程表单 -->
+<view wx:if="{{logged && action==='addEvent'}}" class="card">
+  <view class="title">记一条日程</view>
+  <view class="form">
+    <view class="fld"><text>标题</text><input placeholder="例如：客户拜访" bindinput="onTitle" /></view>
+    <view class="fld"><text>日期</text><input type="text" value="{{day}}" bindinput="onDay" /></view>
+    <view class="fld"><text>时间</text><input placeholder="09:00" value="09:00" bindinput="onStart" /></view>
+    <view class="fld"><text>状态</text>
+      <picker mode="selector" range="{{statusList}}" bindchange="onStatus">
+        <view class="picker">{{statusLabel}}</view>
+      </picker>
+    </view>
+    <view class="fld"><text>地点</text><input placeholder="外出地点（文字）" bindinput="onLoc" /></view>
+    <view class="fld"><text>可见</text>
+      <picker mode="selector" range="{{visList}}" bindchange="onVis">
+        <view class="picker">{{visLabel}}</view>
+      </picker>
+    </view>
+  </view>
+  <button class="btn" style="margin-top:24rpx" bindtap="saveEvent">保存</button>
+  <button class="btn ghost" style="margin-top:16rpx" bindtap="cancelAdd">取消</button>
+</view>
+
+<!-- 正常：我的信息 + 共享 -->
+<block wx:if="{{logged && action!=='addEvent'}}">
+  <view class="card">
+    <view class="spread">
+      <view class="title">{{meName}}</view>
+      <text class="muted">{{meId}}</text>
+    </view>
+  </view>
+  <view class="card">
+    <view class="title">我共享给了谁</view>
+    <view wx:for="{{mine}}" wx:key="id" class="spread share-row">
+      <text>{{item.viewerName}}</text>
+      <button size="mini" class="btn ghost" data-id="{{item.id}}" bindtap="removeShare">撤销</button>
+    </view>
+    <view wx:if="{{!mine.length}}" class="muted" style="margin-top:12rpx">尚未共享给任何人</view>
+    <picker mode="selector" range="{{peopleNames}}" bindchange="onShareTarget">
+      <view class="btn ghost" style="margin-top:20rpx">选择同事：{{targetName || '点此选择'}}</view>
+    </picker>
+    <button class="btn" style="margin-top:16rpx" bindtap="onAddShare">+ 授权给 {{targetName || '所选同事'}}</button>
+  </view>
+  <view class="card">
+    <view class="title">谁共享给了我</view>
+    <view wx:for="{{toMe}}" wx:key="id" class="share-row">{{item.ownerName}}</view>
+    <view wx:if="{{!toMe.length}}" class="muted" style="margin-top:12rpx">暂时没有人共享给你</view>
+  </view>
+  <button class="btn ghost" style="margin:24rpx" bindtap="logout">退出登录</button>
+</block>

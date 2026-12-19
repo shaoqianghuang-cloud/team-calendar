@@ -1,0 +1,61 @@
+<view class="card">
+  <view class="viewbar">
+    <view class="vb-nav">
+      <button size="mini" class="btn ghost" bindtap="prev">‹</button>
+      <button size="mini" class="btn ghost" bindtap="today">今天</button>
+      <button size="mini" class="btn ghost" bindtap="next">›</button>
+    </view>
+    <text class="vb-label">{{label}}</text>
+    <view class="seg">
+      <view wx:for="{{modes}}" wx:key="key" class="seg-item {{item.key===mode?'on':''}}" data-mode="{{item.key}}" bindtap="switchMode">{{item.label}}</view>
+    </view>
+  </view>
+  <view class="muted" style="margin-top:12rpx">仅显示同事主动共享的外出行程；日 / 周按时间显示，月按天显示</view>
+</view>
+
+<!-- 与"我的日历"同一套网格模板：同一格显示多人的外出 -->
+<view class="card">
+  <view class="legend">
+    <view wx:for="{{legend}}" wx:key="id" class="legend-item"><text class="dot" style="background:{{item.color}}"></text>{{item.name}}</view>
+  </view>
+
+  <block wx:if="{{mode==='day'}}">
+    <view wx:for="{{dayRows}}" wx:key="time" class="g-row">
+      <view class="g-time">{{item.time}}</view>
+      <view class="g-cell">
+        <view wx:for="{{item.items}}" wx:for-item="ev" wx:key="id" class="g-ev" style="border-left-color:{{ev.color}}">
+          <text class="g-who" style="color:{{ev.color}}">{{ev.short}}</text><text class="g-title">{{ev.title}}</text>
+          <text class="g-meta">{{ev.timeLabel}}<block wx:if="{{ev.loc}}"> · {{ev.loc}}</block></text>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <scroll-view wx:if="{{mode==='week'}}" scroll-x class="g-scroll">
+    <view class="g-week-inner">
+      <view class="g-week-head">
+        <view class="g-time g-corner"></view>
+        <view wx:for="{{weekHeads}}" wx:key="key" class="g-head-day {{item.today?'today':''}}">{{item.label}}<text class="g-wd">{{item.wd}}</text></view>
+      </view>
+      <view wx:for="{{weekRows}}" wx:key="time" class="g-row">
+        <view class="g-time">{{item.time}}</view>
+        <view wx:for="{{item.cells}}" wx:for-item="cell" wx:key="day" class="g-cell g-week-cell">
+          <view wx:for="{{cell.items}}" wx:for-item="ev" wx:key="id" class="g-ev-mini" style="background:{{ev.color}}">{{ev.short}} {{ev.title}}</view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <block wx:if="{{mode==='month'}}">
+    <view class="g-weekdays"><view wx:for="{{weekLabels}}" wx:key="*this">{{item}}</view></view>
+    <view class="g-month-grid">
+      <view wx:for="{{monthCells}}" wx:key="key" class="g-mcell {{item.inMonth?'':'out'}} {{item.today?'today':''}} {{item.weekend}}" data-day="{{item.key}}" bindtap="tapDay">
+        <text class="g-mnum">{{item.day}}</text>
+        <text class="g-mlunar">{{item.lunar}}</text>
+        <view wx:for="{{item.items}}" wx:for-item="ev" wx:key="id" class="g-mev" style="background:{{ev.color}}">{{ev.short}} {{ev.title}}</view>
+        <text wx:if="{{item.more}}" class="g-mmore">+{{item.more}}</text>
+      </view>
+    </view>
+    <view class="muted" style="margin-top:12rpx">点某天进入日视图</view>
+  </block>
+</view>

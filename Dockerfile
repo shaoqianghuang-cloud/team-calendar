@@ -1,7 +1,7 @@
 # ============================================================
 # 团队日历协作工具 —— CloudBase 云托管（Cloud Run）镜像
 # 构建上下文：项目根目录（本 Dockerfile 会 COPY web/）
-# 构建：docker build -f deploy/Dockerfile -t <tcr域名>/team-calendar:v1 .
+# 构建：docker build -t <tcr域名>/team-calendar:v1 .   (Dockerfile 位于仓库根目录)
 # 运行：docker run -p 8080:80 -e CLOUD_API_HOST=<内网网关域名> team-calendar:v1
 # ============================================================
 FROM node:20-alpine

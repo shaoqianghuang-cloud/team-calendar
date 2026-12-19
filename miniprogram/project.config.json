@@ -1,0 +1,16 @@
+{
+  "description": "团队日历协作工具 - 微信小程序端（腾讯云开发 CloudBase for Supabase 版）",
+  "appid": "touristappid",
+  "projectname": "team-calendar",
+  "miniprogramRoot": "./",
+  "compileType": "miniprogram",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "newFeature": true
+  },
+  "libVersion": "3.0.0"
+}
