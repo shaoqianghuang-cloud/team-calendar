@@ -8,3 +8,5 @@ cloudflared.exe
 node_modules/
 *.log
 _verify_cloud.js
+
+*.bak
