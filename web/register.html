@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="reg.title">团队日历 · 成员账号登记</title>
+<script>
+/* 与日历入口一致：file:// 打开时自动跳到本地服务，避免跨域问题 */
+if (location.protocol === 'file:') {
+  var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  if (mobile) {
+    document.write('<div style="font:16px/1.7 system-ui;padding:32px;color:#334155">' +
+      '<h2>请用公网链接打开</h2>' +
+      '<p>手机上不要直接打开本地 HTML 文件，否则会跳到 127.0.0.1（手机本机），导致无法连接。</p>' +
+      '<p>请在浏览器输入电脑端发你的最新公网地址，例如：<br>' +
+      '<b style="color:#2563eb;word-break:break-all">https://hollow-ideas-raises-holmes.trycloudflare.com/app2.html</b></p>' +
+      '<p>如果隧道重启过，请使用最新的公网链接。</p></div>');
+    document.close();
+  } else {
+    location.replace('http://127.0.0.1:8765/' + (location.pathname.split('/').pop() || 'register.html'));
+  }
+}
+</script>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css?v=20261218k9">
+<style>
+  .reg-head { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .reg-card { max-width: 620px; margin: 0 auto; }
+  .reg-notice { background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af;
+    border-radius:10px; padding:12px 14px; font-size:13px; line-height:1.7; margin-bottom:18px; }
+  .reg-form label { display:block; margin-bottom:14px; font-weight:600; font-size:13px; }
+  .reg-form label span.req { color:#e11d48; margin-left:2px; }
+  .reg-form input, .reg-form select, .reg-form textarea {
+    display:block; width:100%; margin-top:6px; border:1px solid var(--line);
+    border-radius:8px; padding:10px 12px; background:#fff; color:var(--ink); font-weight:400;
+  }
+  .reg-form input:focus, .reg-form textarea:focus { outline:2px solid #bfdbfe; border-color:var(--brand); }
+  .reg-form textarea { resize:vertical; min-height:64px; }
+  .reg-hint { font-size:12px; color:var(--muted); font-weight:400; margin-top:4px; }
+  .reg-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; }
+  .reg-actions .btn { flex:1; min-width:130px; }
+  .reg-result { margin-top:20px; display:none; }
+  .reg-result.show { display:block; }
+  .reg-result textarea { width:100%; min-height:190px; border:1px solid var(--line);
+    border-radius:8px; padding:12px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; }
+  .reg-tip { font-size:12px; color:var(--muted); margin-top:8px; line-height:1.6; }
+  .reg-err { color:#e11d48; font-size:13px; min-height:20px; margin-top:6px; }
+  .lang-sel { padding:6px 9px; font-size:12px; }
+  @media (max-width:720px){
+    .reg-actions .btn { min-width:100%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar reg-head">
+  <div class="brand"><span class="logo">登</span><span data-i18n="reg.brand">团队日历 · 账号登记</span></div>
+  <select id="langSelect" class="sel lang-sel" aria-label="Ngôn ngữ">
+    <option value="zh">中文</option>
+    <option value="vi">Tiếng Việt</option>
+  </select>
+</header>
+
+<main id="content" class="content">
+  <div class="panel reg-card">
+    <h3 style="margin-bottom:6px" data-i18n="reg.heading">成员账号登记表</h3>
+    <p class="muted small" style="margin-bottom:16px" data-i18n="reg.intro">请如实填写，填完点「生成回执」，把回执内容复制发给管理员。</p>
+
+    <div class="reg-notice">
+      <b data-i18n="reg.noticeTitle">填写说明</b><br>
+      <span data-i18n="reg.notice1">1. 用户名、密码由管理员统一分配；如尚未分配，请先想好用户名并填写，管理员据此建号。</span><br>
+      <span data-i18n="reg.notice2">2. 用户名建议用 5–24 位字母、数字或横线（例如 team-02）。</span><br>
+      <span data-i18n="reg.notice3">3. 密码请填分配给你的初始密码，首次登录后建议自行修改。请不要使用你在其他网站的重要密码。</span>
+    </div>
+
+    <form id="regForm" class="reg-form" onsubmit="return false;">
+      <label><span data-i18n="reg.name">姓名</span><span class="req">*</span>
+        <input id="fName" class="inp" autocomplete="name" data-i18n-ph="reg.namePh" placeholder="例如：黄绍强">
+      </label>
+      <label><span data-i18n="reg.dept">部门</span>
+        <input id="fDept" class="inp" data-i18n-ph="reg.deptPh" placeholder="例如：人事行政">
+      </label>
+      <label><span data-i18n="reg.user">用户名</span><span class="req">*</span>
+        <input id="fUser" class="inp" autocomplete="username" data-i18n-ph="reg.userPh" placeholder="例如：team-02">
+        <div class="reg-hint" data-i18n="reg.userHint">5–24 位字母、数字或横线，不含空格</div>
+      </label>
+      <label><span data-i18n="reg.pwd">密码</span><span class="req">*</span>
+        <input id="fPwd" type="password" class="inp" autocomplete="new-password" data-i18n-ph="reg.pwdPh" placeholder="初始密码">
+      </label>
+      <label><span data-i18n="reg.pwd2">确认密码</span><span class="req">*</span>
+        <input id="fPwd2" type="password" class="inp" autocomplete="new-password" data-i18n-ph="reg.pwd2Ph" placeholder="再输入一次密码">
+      </label>
+      <label><span data-i18n="reg.phone">联系电话（选填）</span>
+        <input id="fPhone" class="inp" inputmode="tel" data-i18n-ph="reg.phonePh" placeholder="便于管理员核对">
+      </label>
+      <label><span data-i18n="reg.note">备注（选填）</span>
+        <textarea id="fNote" class="inp" data-i18n-ph="reg.notePh" placeholder="其他需要说明的事项"></textarea>
+      </label>
+
+      <div class="reg-err" id="regErr"></div>
+
+      <div class="reg-actions">
+        <button type="button" class="btn primary" id="btnGen" data-i18n="reg.gen">生成回执</button>
+        <button type="button" class="btn" id="btnReset" data-i18n="reg.reset">清空重填</button>
+      </div>
+    </form>
+
+    <div class="reg-result" id="regResult">
+      <h4 style="margin-bottom:8px" data-i18n="reg.receiptTitle">回执已生成</h4>
+      <p class="reg-tip" data-i18n="reg.receiptTip">请点「复制回执」，然后粘贴到微信或邮件发给管理员。也可下载为文本文件发送。</p>
+      <textarea id="receipt" readonly></textarea>
+      <div class="reg-actions">
+        <button type="button" class="btn primary" id="btnCopy" data-i18n="reg.copy">复制回执</button>
+        <button type="button" class="btn" id="btnDownload" data-i18n="reg.download">下载 .txt</button>
+      </div>
+      <div id="copyMsg" class="reg-tip"></div>
+    </div>
+  </div>
+</main>
+
+<script src="js/i18n.js?v=20261218k9"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var T = function (k, p) { return window.I18N ? window.I18N.t(k, p) : k; };
+  function err(msg) { $('regErr').textContent = msg || ''; }
+
+  function applyI18n() {
+    document.title = T('reg.title');
+    document.documentElement.lang = window.I18N.getLang() === 'vi' ? 'vi' : 'zh-CN';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) {
+      el.textContent = T(el.getAttribute('data-i18n'));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-ph]'), function (el) {
+      el.placeholder = T(el.getAttribute('data-i18n-ph'));
+    });
+    $('langSelect').value = window.I18N.getLang();
+  }
+  applyI18n();
+  $('langSelect').onchange = function () {
+    window.I18N.setLang(this.value);
+    applyI18n();
+  };
+
+  function collect() {
+    var name = $('fName').value.trim();
+    var dept = $('fDept').value.trim();
+    var user = $('fUser').value.trim();
+    var pwd = $('fPwd').value;
+    var pwd2 = $('fPwd2').value;
+    var phone = $('fPhone').value.trim();
+    var note = $('fNote').value.trim();
+
+    if (!name) { err(T('reg.errName')); $('fName').focus(); return null; }
+    if (!user) { err(T('reg.errUser')); $('fUser').focus(); return null; }
+    if (!/^[A-Za-z0-9_-]{5,24}$/.test(user)) {
+      err(T('reg.errUserRule')); $('fUser').focus(); return null;
+    }
+    if (!pwd) { err(T('reg.errPwd')); $('fPwd').focus(); return null; }
+    if (pwd !== pwd2) { err(T('reg.errPwd2')); $('fPwd2').focus(); return null; }
+    err('');
+    return { name: name, dept: dept, user: user, pwd: pwd, phone: phone, note: note };
+  }
+
+  function buildReceipt(d) {
+    var now = new Date();
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    var ts = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) +
+      ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+    return [
+      '【' + T('reg.rTitle') + '】',
+      T('reg.rName') + '：' + d.name,
+      T('reg.rDept') + '：' + (d.dept || '—'),
+      T('reg.rUser') + '：' + d.user,
+      T('reg.rPwd') + '：' + d.pwd,
+      T('reg.rPhone') + '：' + (d.phone || '—'),
+      T('reg.rNote') + '：' + (d.note || '—'),
+      T('reg.rTime') + '：' + ts
+    ].join('\n');
+  }
+
+  $('btnGen').onclick = function () {
+    var d = collect();
+    if (!d) return;
+    $('receipt').value = buildReceipt(d);
+    $('regResult').className = 'reg-result show';
+    $('copyMsg').textContent = '';
+    $('regResult').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  $('btnReset').onclick = function () {
+    $('regForm').reset();
+    $('receipt').value = '';
+    $('regResult').className = 'reg-result';
+    err('');
+  };
+
+  $('btnCopy').onclick = function () {
+    var text = $('receipt').value;
+    if (!text) return;
+    function fallback() {
+      $('receipt').select();
+      $('receipt').setSelectionRange(0, text.length);
+      try {
+        var ok = document.execCommand('copy');
+        $('copyMsg').textContent = ok ? T('reg.copied') : T('reg.copyFail');
+      } catch (e) {
+        $('copyMsg').textContent = T('reg.copyManual');
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        $('copyMsg').textContent = T('reg.copied');
+      }).catch(fallback);
+    } else fallback();
+  };
+
+  $('btnDownload').onclick = function () {
+    var text = $('receipt').value;
+    if (!text) return;
+    var user = ($('fUser').value.trim() || 'member').replace(/[^\w-]/g, '');
+    var name = ($('fName').value.trim() || 'member').replace(/[\\/:*?"<>|]/g, '');
+    var blob = new Blob(['\ufeff' + text + '\n'], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = T('reg.fileName') + '_' + name + '_' + user + '.txt';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    $('copyMsg').textContent = T('reg.downloaded');
+  };
+})();
+</script>
+</body>
+</html>

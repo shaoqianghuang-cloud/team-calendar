@@ -1,0 +1,8 @@
+**/.git
+**/node_modules
+**/*.bak
+**/.DS_Store
+deploy/*.zip
+team-calendar-zoom.png
+.playwright-mcp/
+.playwright-mcp/**

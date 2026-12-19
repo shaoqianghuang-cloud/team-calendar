@@ -1,0 +1,10 @@
+# 云托管 / 代码仓库只保留运行必需的文件
+cloudflared.exe
+*.zip
+*.miora
+*.png
+*.xlsx
+.playwright-mcp/
+node_modules/
+*.log
+_verify_cloud.js
