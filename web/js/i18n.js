@@ -76,6 +76,9 @@
       'user.syncAutoNeedPass': '自动同步需要先勾选「记住密码」',
       'user.syncAutoDone': '自动同步：新增 {a} 条，更新 {u} 条',
       'user.syncAutoErr': '自动同步失败：{msg}',
+      'user.syncLastOk': '上次自动同步：{time}',
+      'user.syncLastFail': '上次自动同步失败：{msg}　请检查密码是否失效，或点「重新同步」重试',
+      'user.syncCloudTip': '同步源已保存到你的云端账号，同一账号的其它设备登录后会自动沿用',
       'user.syncDone': '同步完成：新增 {a} 条，更新 {u} 条',
       'user.syncFail': '同步失败：{msg}',
 
@@ -283,6 +286,9 @@
       'user.syncAutoNeedPass': 'Tự động đồng bộ cần bật «Ghi nhớ mật khẩu» trước',
       'user.syncAutoDone': 'Tự động đồng bộ: thêm {a}, cập nhật {u}',
       'user.syncAutoErr': 'Tự động đồng bộ thất bại: {msg}',
+      'user.syncLastOk': 'Đồng bộ tự động lần cuối: {time}',
+      'user.syncLastFail': 'Đồng bộ tự động thất bại lần cuối: {msg}　Hãy kiểm tra mật khẩu hoặc bấm «Đồng bộ lại»',
+      'user.syncCloudTip': 'Nguồn đồng bộ đã lưu vào tài khoản cloud của bạn, thiết bị khác cùng tài khoản sẽ dùng chung',
       'user.syncDone': 'Đồng bộ xong: thêm {a}, cập nhật {u}',
       'user.syncFail': 'Đồng bộ thất bại: {msg}',
 

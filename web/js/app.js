@@ -247,7 +247,9 @@
       '<label>' + T('user.email') + '<input id="sEmail" class="inp" value="' + esc(me.email || '') + '" placeholder="' + T('user.emailPh') + '"></label>' +
       '</div>' +
       '<div class="settings-block"><h4>' + T('user.syncTitle') + '</h4>' +
+      '<div id="davStatus">' + davStatusHtml() + '</div>' +
       '<div id="davSources" class="dav-src-list">' + davSourcesHtml() + '</div>' +
+      '<p class="muted small" style="margin-top:8px">' + T('user.syncCloudTip') + '</p>' +
       '<label class="dav-field">' + T('user.syncPass') + '<input id="davResyncPass" type="password" class="inp"></label>' +
       '</div>' +
       '<div class="modal-foot">' +
@@ -561,6 +563,44 @@
 
   /* ================= CalDAV 同步（服务端代理，密码不落盘） ================= */
   const DAV_KEY = 'team_calendar_dav_sources_v1';
+  const DAV_STATUS_KEY = 'team_calendar_dav_status_v1';
+  const DAV_CLOUD_ID = 'dav_cloud';
+
+  /** 同步状态：最后一次尝试的结果，设置面板会显示，避免「静默失败」 */
+  function davStatus() {
+    try { const v = JSON.parse(localStorage.getItem(DAV_STATUS_KEY) || '{}'); return v || {}; } catch (e) { return {}; }
+  }
+  function davSetStatus(patch) {
+    const s = Object.assign({ lastTry: '', ok: null, msg: '' }, davStatus(), patch);
+    try { localStorage.setItem(DAV_STATUS_KEY, JSON.stringify(s)); } catch (e) {}
+    return s;
+  }
+  /** 把主源写入云端账号，实现「同一账号多端一致」 */
+  async function davPushToCloud(src) {
+    if (!src) return;
+    try {
+      await S.updateMyProfile({
+        dav_url: src.url || '', dav_user: src.user || '', dav_pass: src.pass || '',
+        dav_calendar: src.calendarPath || '', dav_label: src.label || '',
+        dav_auto: !!src.auto, dav_last: src.lastSync || ''
+      });
+    } catch (e) { /* 表结构未升级时忽略，仍用本地配置 */ }
+  }
+  /** 登录后从云端拉取主源，覆盖本地缓存（多端一致的关键） */
+  async function loadDavFromCloud() {
+    const p = await S.getDavProfile();
+    if (!p) return null;
+    const src = {
+      id: DAV_CLOUD_ID, cloud: true, label: p.dav_label || 'CalDAV',
+      url: p.dav_url, user: p.dav_user || '', pass: p.dav_pass || '',
+      calendarPath: p.dav_calendar || '', auto: !!p.dav_auto,
+      remember: !!p.dav_pass, lastSync: p.dav_last || ''
+    };
+    const list = davSources().filter(x => x.id !== DAV_CLOUD_ID);
+    list.unshift(src);
+    davSaveSources(list);
+    return src;
+  }
 
   function davSources() {
     try {
@@ -572,12 +612,14 @@
     try { localStorage.setItem(DAV_KEY, JSON.stringify(list)); } catch (e) {}
   }
   function davUpsertSource(src) {
-    const list = davSources();
-    // 同一服务器 + 同一日历视为同一个源（避免重复添加）
-    const i = list.findIndex(x => x.id === src.id || (x.url === src.url && x.calendarPath === src.calendarPath));
-    if (i >= 0) list[i] = Object.assign({}, list[i], src, { id: list[i].id });
-    else list.push(src);
+    // 同一个服务器+日历视为同一个源；新增/修改的连接统一作为「云端主源」，
+    // 这样同一账号的其它设备登录后能直接取到并自动同步。
+    const list = davSources().filter(x => x.id !== DAV_CLOUD_ID);
+    const i = list.findIndex(x => x.url === src.url && x.calendarPath === src.calendarPath);
+    const item = Object.assign({}, src, { cloud: true, id: DAV_CLOUD_ID });
+    if (i >= 0) list[i] = item; else list.unshift(item);
     davSaveSources(list);
+    davPushToCloud(item);
   }
   async function davCall(action, payload) {
     const resp = await fetch('/api/caldav', {
@@ -650,6 +692,8 @@
         return;
       }
       saveToggle(cb.dataset.auto, 'auto', cb.checked);
+      const upd = davSources().find(x => x.id === cb.dataset.auto);
+      if (upd && (upd.cloud || upd.id === DAV_CLOUD_ID)) davPushToCloud(upd);
       toast(cb.checked ? T('user.syncAutoOn') : T('user.syncAuto'));
     });
     $$('[data-remember]').forEach(cb => cb.onchange = () => {
@@ -662,11 +706,14 @@
       }
       saveToggle(cb.dataset.remember, 'remember', cb.checked);
       if (cb.checked && pwd) {
-        // 记住密码：仅保存在本机浏览器（不会上传到云端）
-        davSaveSources(davSources().map(x => x.id === cb.dataset.remember ? Object.assign({}, x, { pass: pwd }) : x));
+        // 记住密码：主源同时存到云端账号（同一账号的其它设备可直接用）
+        const updated = davSources().map(x => x.id === cb.dataset.remember ? Object.assign({}, x, { pass: pwd }) : x);
+        davSaveSources(updated);
         const box = $('#davSources');
         if (box) box.innerHTML = davSourcesHtml();
         bindDavSources();
+        const target = updated.find(x => x.id === cb.dataset.remember);
+        if (target && (target.cloud || target.id === DAV_CLOUD_ID)) davPushToCloud(target);
       }
     });
     $$('[data-delsrc]').forEach(b => b.onclick = () => {
@@ -688,12 +735,15 @@
         const res = await S.importEvents(buildImportedItems(items));
         src.lastSync = new Date().toLocaleString();
         davSaveSources(davSources().map(x => x.id === src.id ? src : x));
+        davSetStatus({ lastTry: new Date().toLocaleString(), ok: true, msg: '' });
+        if (src.cloud || src.id === DAV_CLOUD_ID) davPushToCloud(src);
         toast(T('user.syncDone', { a: res.added, u: res.updated }));
         const box = $('#davSources');
         if (box) box.innerHTML = davSourcesHtml();
         bindDavSources();
         await refresh();
       } catch (e) {
+        davSetStatus({ lastTry: new Date().toLocaleString(), ok: false, msg: e.message });
         toast(T('user.syncFail', { msg: e.message }), 'warn');
       } finally {
         btn.disabled = false;
@@ -704,25 +754,41 @@
   async function davAutoSync(silent) {
     const list = davSources().filter(x => x.auto && x.remember && x.pass && x.calendarPath);
     if (!list.length) return;
+    let lastErr = null, done = 0, added = 0, updated = 0;
     for (const src of list) {
       try {
         const r = await davCall('fetch', { url: src.url, calendarPath: src.calendarPath, user: src.user, pass: src.pass });
         const items = parseIcsText(r.ics);
         const res = await S.importEvents(buildImportedItems(items));
         src.lastSync = new Date().toLocaleString();
+        added += res.added; updated += res.updated; done++;
         davSaveSources(davSources().map(x => x.id === src.id ? src : x));
-        if (!silent) toast(T('user.syncAutoDone', { a: res.added, u: res.updated }));
-        else if (res.added || res.updated) toast(T('user.syncAutoDone', { a: res.added, u: res.updated }));
+        if (src.cloud || src.id === DAV_CLOUD_ID) davPushToCloud(src);
+        if (res.added || res.updated) toast(T('user.syncAutoDone', { a: res.added, u: res.updated }));
         await refresh();
       } catch (e) {
-        if (!silent) toast(T('user.syncAutoErr', { msg: e.message }), 'warn');
+        lastErr = e.message;
+        // 失败必须让人看见：静默失败会让用户误以为「同步过了」
+        davSetStatus({ lastTry: new Date().toLocaleString(), ok: false, msg: e.message });
+        toast(T('user.syncAutoErr', { msg: e.message }), 'warn');
       }
     }
+    if (done) davSetStatus({ lastTry: new Date().toLocaleString(), ok: true, msg: '' });
+    return { added: added, updated: updated, err: lastErr };
   }
   /** 启动定时自动同步：页面打开 20 秒后先同步一次，之后每 5 分钟 */
   function startDavAutoSync() {
-    setTimeout(function () { davAutoSync(true); }, 20000);
+    setTimeout(async function () {
+      try { await loadDavFromCloud(); } catch (e) {}
+      davAutoSync(true);
+    }, 15000);
     setInterval(function () { davAutoSync(true); }, 5 * 60 * 1000);
+  }
+  function davStatusHtml() {
+    const st = davStatus();
+    if (!st.lastTry) return '';
+    return '<div class="dav-status ' + (st.ok === false ? 'err' : 'ok') + '">' +
+      (st.ok === false ? T('user.syncLastFail', { msg: st.msg || '' }) : T('user.syncLastOk', { time: st.lastTry })) + '</div>';
   }
   function davSourcesHtml() {
     const list = davSources();
@@ -1216,7 +1282,9 @@
         $('#doLogin').onclick = async () => {
           try {
             await S.cloudSignIn($('#loginUser').value.trim(), $('#loginPwd').value);
-            $('#login').classList.add('hidden'); await refresh();
+            $('#login').classList.add('hidden');
+            try { await loadDavFromCloud(); } catch (e) {}
+            await refresh();
           } catch (e) { err(e.message); }
         };
       };

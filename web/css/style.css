@@ -147,6 +147,9 @@ textarea.inp { width: 100%; resize: vertical; }
 .dav-src { display:flex; justify-content:space-between; align-items:center; gap:12px;
   border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:13px; }
 .dav-src-ops { display:flex; gap:6px; flex:none; }
+.dav-status { margin-bottom:10px; padding:8px 10px; border-radius:8px; font-size:12px; line-height:1.6; }
+.dav-status.ok { background:#ecfdf5; color:#047857; }
+.dav-status.err { background:#fef2f2; color:#b91c1c; }
 .dav-src-toggles { display:flex; gap:14px; margin-top:6px; }
 .dav-toggle { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); font-weight:400; cursor:pointer; }
 .dav-toggle input { margin:0; }

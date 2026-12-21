@@ -336,7 +336,24 @@
     }
   }
 
-  /** 用户设置：更新自己的昵称/手机/邮箱/头像（RLS 只允许改自己的档案） */
+  /** 可通过 PATCH 写入自己档案的字段（列级 GRANT 需覆盖这些列） */
+  const PROFILE_PATCH_KEYS = ['name', 'phone', 'email', 'avatar',
+    'dav_url', 'dav_user', 'dav_pass', 'dav_calendar', 'dav_label', 'dav_auto', 'dav_last'];
+
+  /** 读取云端保存的 CalDAV 配置（实现多端一致）；表结构未升级时返回 null */
+  async function getDavProfile() {
+    if (mode !== 'cloud') return null;
+    try {
+      const rows = await cloudFetch('profiles?id=eq.' + encodeURIComponent(currentUser.id) +
+        '&select=dav_url,dav_user,dav_pass,dav_calendar,dav_label,dav_auto,dav_last', 'GET', null);
+      if (!rows || !rows.length) return null;
+      const r = rows[0];
+      if (!r.dav_url) return null;
+      return r;
+    } catch (e) { return null; }
+  }
+
+  /** 用户设置：更新自己的昵称/手机/邮箱/头像 + CalDAV 同步源（RLS 只允许改自己的档案） */
   async function updateMyProfile(fields) {
     if (mode === 'demo') {
       const db = loadDB();
@@ -350,7 +367,9 @@
       }
     } else {
       const patch = {};
-      ['name', 'phone', 'email', 'avatar'].forEach(k => { if (k in fields) patch[k] = fields[k] || ''; });
+      PROFILE_PATCH_KEYS.forEach(k => {
+        if (k in fields) patch[k] = (typeof fields[k] === 'boolean') ? fields[k] : (fields[k] || '');
+      });
       try {
         await cloudFetch('profiles?id=eq.' + encodeURIComponent(currentUser.id), 'PATCH', patch);
       } catch (e) {
@@ -549,7 +568,7 @@
     init, getMode, getCurrentUser, demoSwitchUser, cloudSignIn, cloudSendCode, cloudSignUp, signOut,
     listPeople, listEvents, saveEvent, deleteEvent, importEvents,
     listShares, addShare, removeShare, addPerson, shareToAll,
-    updateMyProfile,
+    updateMyProfile, getDavProfile,
     resetDemo: function () { localStorage.removeItem(CFG.STORAGE_KEY); localStorage.removeItem(CFG.SESSION_KEY); }
   };
 })(window);
