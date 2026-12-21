@@ -79,6 +79,7 @@
       'user.syncLastOk': '上次自动同步：{time}',
       'user.syncLastFail': '上次自动同步失败：{msg}　请检查密码是否失效，或点「重新同步」重试',
       'user.syncCloudTip': '同步源已保存到你的云端账号，同一账号的其它设备登录后会自动沿用',
+      'user.syncNeedCred': '自动同步缺少密码：请在「同步日历 → CalDAV」里重新连接一次（会保存密码），或在上方密码框输入后勾选「记住密码」',
       'user.syncDone': '同步完成：新增 {a} 条，更新 {u} 条',
       'user.syncFail': '同步失败：{msg}',
 
@@ -289,6 +290,7 @@
       'user.syncLastOk': 'Đồng bộ tự động lần cuối: {time}',
       'user.syncLastFail': 'Đồng bộ tự động thất bại lần cuối: {msg}　Hãy kiểm tra mật khẩu hoặc bấm «Đồng bộ lại»',
       'user.syncCloudTip': 'Nguồn đồng bộ đã lưu vào tài khoản cloud của bạn, thiết bị khác cùng tài khoản sẽ dùng chung',
+      'user.syncNeedCred': 'Tự động đồng bộ thiếu mật khẩu: hãy kết nối lại tại «Đồng bộ lịch → CalDAV» hoặc nhập mật khẩu ở ô trên rồi tick «Ghi nhớ mật khẩu»',
       'user.syncDone': 'Đồng bộ xong: thêm {a}, cập nhật {u}',
       'user.syncFail': 'Đồng bộ thất bại: {msg}',
 

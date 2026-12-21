@@ -579,11 +579,14 @@
   async function davPushToCloud(src) {
     if (!src) return;
     try {
-      await S.updateMyProfile({
-        dav_url: src.url || '', dav_user: src.user || '', dav_pass: src.pass || '',
+      const patch = {
+        dav_url: src.url || '', dav_user: src.user || '',
         dav_calendar: src.calendarPath || '', dav_label: src.label || '',
         dav_auto: !!src.auto, dav_last: src.lastSync || ''
-      });
+      };
+      // 密码只在有值时写，避免任何一次误操作把云端已存的密码清空
+      if (src.pass) patch.dav_pass = src.pass;
+      await S.updateMyProfile(patch);
     } catch (e) { /* 表结构未升级时忽略，仍用本地配置 */ }
   }
   /** 登录后从云端拉取主源，覆盖本地缓存（多端一致的关键） */
@@ -752,7 +755,14 @@
   }
   /** 自动同步：对开启自动且已记住密码的源拉取并增量导入 */
   async function davAutoSync(silent) {
-    const list = davSources().filter(x => x.auto && x.remember && x.pass && x.calendarPath);
+    const all = davSources().filter(x => x.auto);
+    const list = all.filter(x => x.remember && x.pass && x.calendarPath);
+    if (all.length && !list.length) {
+      // 开了自动同步却没有凭据 —— 明确提示，别静默跳过
+      davSetStatus({ lastTry: new Date().toLocaleString(), ok: false, msg: T('user.syncNeedCred') });
+      if (!silent) toast(T('user.syncNeedCred'), 'warn');
+      return;
+    }
     if (!list.length) return;
     let lastErr = null, done = 0, added = 0, updated = 0;
     for (const src of list) {
@@ -968,7 +978,8 @@
               davUpsertSource({
                 id: 'dav_' + Date.now().toString(36),
                 label: (cal && cal.name) || url,
-                url: url, user: user, calendarPath: usedPath, lastSync: ''
+                url: url, user: user, pass: pass,          // ← 必须带上密码，否则自动同步拿不到凭据
+                calendarPath: usedPath, lastSync: '', remember: true
               });
               toast(T('sync.dav.saved'));
               renderICSPreview();
