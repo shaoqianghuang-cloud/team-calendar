@@ -17,7 +17,7 @@
       'app.notLoggedIn': '未登录', 'lang.label': '语言',
 
       'nav.calendar': '我的日历', 'nav.compare': '多人共享',
-      'nav.outdoor': '外出看板', 'nav.share': '共享设置',
+      'nav.outdoor': '外出看板', 'nav.share': '共享设置', 'nav.members': '成员维护',
 
       'view.day': '日', 'view.week': '周', 'view.month': '月', 'view.today': '今天',
       'view.year': '年', 'view.allDay': '全天', 'view.more': '还有 {n} 项',
@@ -82,6 +82,17 @@
       'user.syncNeedCred': '自动同步缺少密码：请在「同步日历 → CalDAV」里重新连接一次（会保存密码），或在上方密码框输入后勾选「记住密码」',
       'user.syncDone': '同步完成：新增 {a} 条，更新 {u} 条',
       'user.syncFail': '同步失败：{msg}',
+
+      'members.title': '成员维护', 'members.subtitle': '仅管理员可见，可增减成员并编辑成员信息',
+      'members.count': '共 {n} 位成员', 'members.add': '+ 新增成员',
+      'members.edit': '编辑', 'members.del': '删除',
+      'members.name': '姓名', 'members.dept': '部门', 'members.color': '颜色',
+      'members.phone': '手机号码', 'members.email': '邮箱',
+      'members.id': '账号 ID（选填）', 'members.idHint': '留空自动生成档案 ID；若要关联已有登录账号，请填云开发控制台的用户 ID',
+      'members.tip': '此处维护成员档案；要让新成员登录使用，需先在云开发控制台创建账号，再把该账号 ID 填进「账号 ID」。',
+      'members.confirmDel': '确定删除成员「{name}」吗？其已有日程会保留，但显示时不再有姓名。',
+      'members.saved': '成员信息已保存', 'members.added': '成员已新增', 'members.deleted': '成员已删除',
+      'members.idExists': '成员 ID 已存在', 'members.notFound': '成员不存在',
 
       'sync.g.dav': 'CalDAV 服务器', 'sync.t.dav': '填写 CalDAV 服务器地址与账号密码（部分服务需用「应用专用密码」）。密码只用于本次连接，不会保存。',
       'sync.dav.url': '服务器地址', 'sync.dav.urlPh': 'https://caldav.icloud.com',
@@ -228,7 +239,7 @@
       'app.notLoggedIn': 'Chưa đăng nhập', 'lang.label': 'Ngôn ngữ',
 
       'nav.calendar': 'Lịch của tôi', 'nav.compare': 'Lịch dùng chung',
-      'nav.outdoor': 'Bảng đi lại', 'nav.share': 'Cài đặt chia sẻ',
+      'nav.outdoor': 'Bảng đi lại', 'nav.share': 'Cài đặt chia sẻ', 'nav.members': 'Quản lý thành viên',
 
       'view.day': 'Ngày', 'view.week': 'Tuần', 'view.month': 'Tháng', 'view.today': 'Hôm nay',
       'view.year': 'năm', 'view.allDay': 'Cả ngày', 'view.more': 'Còn {n} mục',
@@ -293,6 +304,17 @@
       'user.syncNeedCred': 'Tự động đồng bộ thiếu mật khẩu: hãy kết nối lại tại «Đồng bộ lịch → CalDAV» hoặc nhập mật khẩu ở ô trên rồi tick «Ghi nhớ mật khẩu»',
       'user.syncDone': 'Đồng bộ xong: thêm {a}, cập nhật {u}',
       'user.syncFail': 'Đồng bộ thất bại: {msg}',
+
+      'members.title': 'Quản lý thành viên', 'members.subtitle': 'Chỉ quản trị viên thấy, có thể thêm/xóa và sửa thông tin thành viên',
+      'members.count': 'Tổng {n} thành viên', 'members.add': '+ Thêm thành viên',
+      'members.edit': 'Sửa', 'members.del': 'Xóa',
+      'members.name': 'Họ tên', 'members.dept': 'Bộ phận', 'members.color': 'Màu',
+      'members.phone': 'Số điện thoại', 'members.email': 'Email',
+      'members.id': 'ID tài khoản (tùy chọn)', 'members.idHint': 'Để trống sẽ tự tạo ID; nếu gắn với tài khoản đăng nhập hiện có, nhập ID người dùng trong Bảng điều khiển',
+      'members.tip': 'Trang này chỉ quản lý hồ sơ thành viên. Để thành viên mới đăng nhập, hãy tạo tài khoản trong CloudBase rồi điền ID vào ô «ID tài khoản».',
+      'members.confirmDel': 'Xác nhận xóa thành viên «{name}»? Lịch của họ sẽ được giữ lại nhưng không còn hiển thị tên.',
+      'members.saved': 'Đã lưu thông tin thành viên', 'members.added': 'Đã thêm thành viên', 'members.deleted': 'Đã xóa thành viên',
+      'members.idExists': 'ID thành viên đã tồn tại', 'members.notFound': 'Không tìm thấy thành viên',
 
       'sync.g.dav': 'Máy chủ CalDAV', 'sync.t.dav': 'Nhập địa chỉ máy chủ CalDAV và tài khoản (một số dịch vụ cần «mật khẩu ứng dụng riêng»). Mật khẩu chỉ dùng cho lần kết nối này, không lưu.',
       'sync.dav.url': 'Địa chỉ máy chủ', 'sync.dav.urlPh': 'https://caldav.icloud.com',

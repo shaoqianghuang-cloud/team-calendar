@@ -40,7 +40,7 @@
 
   const state = {
     people: [], events: [], shares: [], me: null,
-    view: 'calendar',          // calendar | compare | outdoor | share
+    view: 'calendar',          // calendar | compare | outdoor | share | members
     // 每个模块独立的"日/周/月"模式与锚点日期
     // 手机端默认进入内容更丰富的月视图（与 iPhone 日历一致），桌面端保留原默认
     calMode: window.innerWidth <= 720 ? 'month' : 'week',   calAnchor: C.dateKey(),
@@ -187,6 +187,7 @@
     else if (state.view === 'compare') renderCompare();
     else if (state.view === 'outdoor') renderOutdoor();
     else if (state.view === 'share') renderShare();
+    else if (state.view === 'members') renderMembers();
   }
 
   /** 头像 HTML：有 avatar（base64）显示图片，否则用名字首字的圆形色块 */
@@ -464,6 +465,137 @@
       if (!n) return toast(T('share.enterName'), 'warn');
       await S.addPerson(n, $('#newDept').value.trim());
       toast(T('share.added')); refresh();
+    };
+  }
+
+  /* ================= 页面：成员维护（仅管理员 huangshaoqiang 可见） ================= */
+  const MEMBER_COLORS = ['#2563eb', '#0f9b8e', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4', '#a855f7', '#ef4444', '#64748b'];
+
+  function renderMembers() {
+    if (!S.isAdmin()) { state.view = 'calendar'; return render(); }
+    const people = state.people.slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'zh'));
+    $('#content').innerHTML =
+      '<div class="panel"><div class="panel-head"><div>' +
+      '<h3>' + T('members.title') + '</h3><span class="muted">' + T('members.subtitle') + ' · ' + T('members.count', { n: people.length }) + '</span></div>' +
+      '<button class="btn primary tiny" id="addMember">' + T('members.add') + '</button></div>' +
+      '<div class="mem-head"><span></span><span>' + T('members.name') + '</span><span>' + T('members.dept') + '</span>' +
+      '<span>' + T('members.phone') + '</span><span>' + T('members.email') + '</span><span>' + T('members.color') + '</span><span></span></div>' +
+      people.map(p =>
+        '<div class="mem-row">' +
+        '<span>' + avatarHtml(p) + '</span>' +
+        '<span class="mem-name">' + esc(p.name) + (p.id === (state.me && state.me.id) ? ' <em class="muted">(' + T('view.me') + ')</em>' : '') + '</span>' +
+        '<span>' + esc(p.dept || '') + '</span>' +
+        '<span>' + esc(p.phone || '') + '</span>' +
+        '<span>' + esc(p.email || '') + '</span>' +
+        '<span><i class="mem-dot" style="background:' + esc(p.color || '#64748b') + '"></i></span>' +
+        '<span class="mem-ops"><button class="btn tiny" data-medit="' + esc(p.id) + '">' + T('members.edit') + '</button>' +
+        '<button class="btn tiny danger" data-mdel="' + esc(p.id) + '">' + T('members.del') + '</button></span>' +
+        '</div>'
+      ).join('') +
+      '<p class="muted small" style="margin-top:14px">' + T('members.tip') + '</p></div>';
+
+    $('#addMember').onclick = () => openMemberEditor(null);
+    $$('[data-medit]').forEach(b => b.onclick = () => {
+      const p = state.people.find(x => x.id === b.dataset.medit);
+      if (p) openMemberEditor(p);
+    });
+    $$('[data-mdel]').forEach(b => b.onclick = async () => {
+      const p = state.people.find(x => x.id === b.dataset.mdel);
+      if (!p) return;
+      if (!confirm(T('members.confirmDel', { name: p.name }))) return;
+      try { await S.adminDeletePerson(p.id); toast(T('members.deleted')); refresh(); }
+      catch (e) { toast(e.message, 'warn'); }
+    });
+  }
+
+  /** 成员新增 / 编辑弹窗 */
+  function openMemberEditor(person) {
+    const isNew = !person;
+    const p = person || { id: '', name: '', dept: '', color: '#2563eb', phone: '', email: '', avatar: '' };
+    let pendingAvatar = p.avatar || '';
+    let pendingColor = p.color || '#2563eb';
+    $('#modal').innerHTML =
+      '<div class="modal-mask" id="mask"></div><div class="modal">' +
+      '<div class="modal-head"><h3>' + (isNew ? T('members.add') : T('members.edit') + ' · ' + esc(p.name)) + '</h3><button class="x" id="closeMem">×</button></div>' +
+      '<div class="settings-form">' +
+      '<div class="avatar-wrap">' +
+        '<label class="avatar-box" id="memAvatarBox" title="' + T('user.avatarHint') + '">' +
+          '<input type="file" id="memAvatarFile" accept="image/*" hidden>' + avatarHtml(p) +
+        '</label>' +
+        '<span class="muted small">' + T('user.avatarHint') + '</span>' +
+      '</div>' +
+      (isNew ? '<label>' + T('members.id') + '<input id="mId" class="inp" placeholder="' + T('members.idHint') + '"></label>' +
+        '<p class="muted small">' + T('members.idHint') + '</p>' : '') +
+      '<label>' + T('members.name') + '<input id="mName" class="inp" value="' + esc(p.name) + '"></label>' +
+      '<label>' + T('members.dept') + '<input id="mDept" class="inp" value="' + esc(p.dept || '') + '"></label>' +
+      '<label>' + T('members.phone') + '<input id="mPhone" class="inp" value="' + esc(p.phone || '') + '"></label>' +
+      '<label>' + T('members.email') + '<input id="mEmail" class="inp" value="' + esc(p.email || '') + '"></label>' +
+      '<div class="mem-colors"><span>' + T('members.color') + '</span><div class="mem-swatches">' +
+        MEMBER_COLORS.map(c => '<button type="button" class="mem-swatch' + (c === pendingColor ? ' on' : '') + '" data-color="' + c + '" style="background:' + c + '"></button>').join('') +
+        '<input type="color" id="mColor" class="mem-color-inp" value="' + esc(pendingColor) + '"></div></div>' +
+      '</div>' +
+      '<div class="modal-foot">' +
+        '<button class="btn ghost" id="cancelMem">' + T('ed.cancel') + '</button>' +
+        '<button class="btn primary" id="saveMem">' + T('ed.save') + '</button></div>' +
+      '</div>';
+
+    const close = () => { $('#modal').innerHTML = ''; };
+    $('#closeMem').onclick = close;
+    $('#mask').onclick = close;
+    $('#cancelMem').onclick = close;
+
+    $('#memAvatarFile').onchange = function (e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        const img = new Image();
+        img.onload = function () {
+          const size = 128, cv = document.createElement('canvas');
+          cv.width = size; cv.height = size;
+          const ctx = cv.getContext('2d');
+          const s = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+          pendingAvatar = cv.toDataURL('image/jpeg', 0.85);
+          const box = $('#memAvatarBox'), old = box.querySelector('.u-avatar');
+          if (old) old.remove();
+          box.insertAdjacentHTML('afterbegin', '<img class="u-avatar big" src="' + pendingAvatar + '" alt="">');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(f);
+    };
+    $$('.mem-swatch').forEach(b => b.onclick = () => {
+      pendingColor = b.dataset.color;
+      $('#mColor').value = pendingColor;
+      $$('.mem-swatch').forEach(x => x.classList.toggle('on', x === b));
+    });
+    $('#mColor').oninput = e => {
+      pendingColor = e.target.value;
+      $$('.mem-swatch').forEach(x => x.classList.toggle('on', x.dataset.color === pendingColor));
+    };
+
+    $('#saveMem').onclick = async function () {
+      const btn = this;
+      const fields = {
+        name: $('#mName').value.trim(), dept: $('#mDept').value.trim(),
+        phone: $('#mPhone').value.trim(), email: $('#mEmail').value.trim(),
+        color: pendingColor, avatar: pendingAvatar
+      };
+      if (!fields.name) return toast(T('share.enterName'), 'warn');
+      btn.disabled = true;
+      try {
+        if (isNew) {
+          fields.id = $('#mId').value.trim();
+          await S.adminCreatePerson(fields);
+          toast(T('members.added'));
+        } else {
+          await S.adminUpdatePerson(p.id, fields);
+          toast(T('members.saved'));
+        }
+        close();
+        refresh();
+      } catch (err) { btn.disabled = false; toast(err.message, 'warn'); }
     };
   }
 
@@ -1255,6 +1387,8 @@
       ['calendar', T('nav.calendar')], ['compare', T('nav.compare')],
       ['outdoor', T('nav.outdoor')], ['share', T('nav.share')]
     ];
+    if (S.isAdmin()) items.push(['members', T('nav.members')]);
+    else if (state.view === 'members') state.view = 'calendar';
     nav.innerHTML = items.map(([k, label]) =>
       '<button class="nav-item ' + (state.view === k ? 'active' : '') + '" data-view="' + k + '">' + label + '</button>'
     ).join('');

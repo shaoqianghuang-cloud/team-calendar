@@ -307,3 +307,20 @@ textarea.inp { width: 100%; resize: vertical; }
   .cm-ev .who { font-size:8px; }
   .cm-more { font-size:9px; }
 }
+
+/* 成员维护 */
+.mem-head, .mem-row { display:grid; grid-template-columns:40px 1.1fr .9fr 1.1fr 1.5fr 52px 148px; align-items:center; gap:10px; padding:9px 4px; border-bottom:1px solid var(--line); font-size:13px; }
+.mem-head { font-weight:600; color:var(--muted); }
+.mem-name { font-weight:600; }
+.mem-dot { display:inline-block; width:14px; height:14px; border-radius:50%; }
+.mem-ops { display:flex; gap:6px; }
+.mem-colors { display:flex; flex-direction:column; gap:8px; }
+.mem-swatches { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.mem-swatch { width:24px; height:24px; border-radius:50%; border:2px solid transparent; cursor:pointer; padding:0; }
+.mem-swatch.on { box-shadow:0 0 0 2px var(--text); }
+.mem-color-inp { width:32px; height:24px; border:0; background:none; cursor:pointer; padding:0; }
+@media (max-width: 760px) {
+  .mem-head { display:none; }
+  .mem-row { grid-template-columns:40px 1fr auto; row-gap:4px; }
+  .mem-row > span:nth-child(3), .mem-row > span:nth-child(4), .mem-row > span:nth-child(5), .mem-row > span:nth-child(6) { display:none; }
+}

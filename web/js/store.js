@@ -11,7 +11,15 @@
 
   let mode = CFG.MODE;
   let cloudApp = null;
-  let currentUser = null; // {id,name,dept,token}
+  let currentUser = null; // {id,name,dept,token,loginName}
+  /** 管理员（登录名 huangshaoqiang）在云端 profiles 的 id */
+  const ADMIN_ID = '2133819677384994817';
+  const ADMIN_LOGIN = 'huangshaoqiang';
+  function isAdmin() {
+    if (!currentUser) return false;
+    if (mode === 'demo') return currentUser.id === 'u_me';
+    return currentUser.id === ADMIN_ID || currentUser.loginName === ADMIN_LOGIN;
+  }
 
   /* ---------------- 种子数据（演示模式） ---------------- */
   function seedData() {
@@ -96,6 +104,7 @@
       if (saved && saved.access_token) {
         currentUser = {
           id: saved.sub, name: saved.name || (saved.sub || '').slice(0, 8), dept: '',
+          loginName: saved.loginName || '',
           avatar: saved.avatar || '', phone: saved.phone || '', email: saved.email || '',
           token: saved.access_token, refreshToken: saved.refresh_token,
           expiresAt: saved.expires_at || 0
@@ -113,7 +122,7 @@
     try {
       if (!currentUser) { localStorage.removeItem(TOKEN_KEY); return; }
       localStorage.setItem(TOKEN_KEY, JSON.stringify({
-        sub: currentUser.id, name: currentUser.name,
+        sub: currentUser.id, name: currentUser.name, loginName: currentUser.loginName || '',
         avatar: currentUser.avatar || '', phone: currentUser.phone || '', email: currentUser.email || '',
         access_token: currentUser.token, refresh_token: currentUser.refreshToken,
         expires_at: currentUser.expiresAt
@@ -237,7 +246,7 @@
     }
     const d = await resp.json();
     currentUser = {
-      id: d.sub, name: username.split('@')[0], dept: '',
+      id: d.sub, name: username.split('@')[0], dept: '', loginName: username,
       token: d.access_token, refreshToken: d.refresh_token,
       expiresAt: Date.now() + (d.expires_in || 7200) * 1000
     };
@@ -329,10 +338,11 @@
   async function listPeople() {
     if (mode === 'demo') return loadDB().people;
     try {
-      return await cloudFetch('profiles', 'GET', null, 'select=id,name,dept,color,avatar');
+      return await cloudFetch('profiles', 'GET', null, 'select=id,name,dept,color,avatar,phone,email');
     } catch (e) {
-      // 表结构未升级（无 avatar 列）时降级，保证页面可用
-      return await cloudFetch('profiles', 'GET', null, 'select=id,name,dept,color');
+      // 表结构未升级时逐级降级，保证页面可用
+      try { return await cloudFetch('profiles', 'GET', null, 'select=id,name,dept,color,avatar'); }
+      catch (e2) { return await cloudFetch('profiles', 'GET', null, 'select=id,name,dept,color'); }
     }
   }
 
@@ -564,11 +574,66 @@
     return await cloudFetch('profiles', 'POST', { name, dept: dept || '' });
   }
 
+  /** 管理员：新增成员档案（id 可填已有云端账号 sub，留空则自动生成） */
+  async function adminCreatePerson(fields) {
+    const row = {
+      id: (fields.id || '').trim() || C.uid('m'),
+      name: fields.name,
+      dept: fields.dept || '',
+      color: fields.color || '#64748b',
+      phone: fields.phone || '',
+      email: fields.email || '',
+      avatar: fields.avatar || ''
+    };
+    if (mode === 'demo') {
+      const db = loadDB();
+      if (db.people.some(p => p.id === row.id)) throw new Error(TE('members.idExists'));
+      db.people.push(row);
+      saveDB(db);
+      return row;
+    }
+    return await cloudFetch('profiles', 'POST', row);
+  }
+
+  /** 管理员：编辑任意成员档案 */
+  async function adminUpdatePerson(id, fields) {
+    const patch = {};
+    ['name', 'dept', 'color', 'phone', 'email', 'avatar'].forEach(k => {
+      if (k in fields) patch[k] = fields[k] || '';
+    });
+    if (mode === 'demo') {
+      const db = loadDB();
+      const p = db.people.find(x => x.id === id);
+      if (!p) throw new Error(TE('members.notFound'));
+      Object.assign(p, patch);
+      saveDB(db);
+    } else {
+      await cloudFetch('profiles?id=eq.' + encodeURIComponent(id), 'PATCH', patch);
+    }
+    if (currentUser && currentUser.id === id) {
+      Object.assign(currentUser, patch);
+      persistSession();
+    }
+    return patch;
+  }
+
+  /** 管理员：删除成员档案（保留其日程，避免误删历史数据） */
+  async function adminDeletePerson(id) {
+    if (mode === 'demo') {
+      const db = loadDB();
+      db.people = db.people.filter(p => p.id !== id);
+      saveDB(db);
+      return;
+    }
+    return await cloudFetch('profiles?id=eq.' + encodeURIComponent(id), 'DELETE');
+  }
+
   global.Store = {
-    init, getMode, getCurrentUser, demoSwitchUser, cloudSignIn, cloudSendCode, cloudSignUp, signOut,
+    init, getMode, getCurrentUser, isAdmin, demoSwitchUser, cloudSignIn, cloudSendCode, cloudSignUp, signOut,
     listPeople, listEvents, saveEvent, deleteEvent, importEvents,
     listShares, addShare, removeShare, addPerson, shareToAll,
     updateMyProfile, getDavProfile,
+    adminCreatePerson, adminUpdatePerson, adminDeletePerson,
     resetDemo: function () { localStorage.removeItem(CFG.STORAGE_KEY); localStorage.removeItem(CFG.SESSION_KEY); }
   };
 })(window);
