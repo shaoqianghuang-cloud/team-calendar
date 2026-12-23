@@ -1037,7 +1037,7 @@
     let grid = '<div class="week-header"><div class="wk-label"></div>' + days.map(d =>
       '<div class="wk-day ' + (d === C.dateKey() ? 'today' : '') + '">' + C.fmtDay(d) + '<div class="wk-wd">' + C.weekdayShort(d) + '</div></div>'
     ).join('') + '</div>';
-    const ws = 8 * 60, we = 19 * 60;
+    const ws = 6 * 60, we = 23 * 60; // 时间轴刻度 06:00–22:00（含 22:00 整点行）
     // 每天：计算可见事件的起止行 + 并发分列
     const perDay = days.map(d => {
       const list = items.filter(it => it.day === d && it.startMin < we && it.endMin > ws)
@@ -1081,7 +1081,7 @@
   /** 通用日视图：单日时间轴，同一格可显示多人的日程
    *  事件块高度 = 实际时长（占满对应的小时行），并发事件自动分列 */
   function calDayHtml(items, day) {
-    const ws = 8 * 60, we = 19 * 60;
+    const ws = 6 * 60, we = 23 * 60; // 时间轴刻度 06:00–22:00（含 22:00 整点行）
     const list = items.filter(it => it.day === day && it.startMin < we && it.endMin > ws)
       .map(it => ({
         it: it,
